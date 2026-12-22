@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Merry Christmas!</title>
+    <!-- PWA Settings -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#990000" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+
+    <!-- Open Graph / Social Media Sharing -->
+    <meta property="og:title" content="Merry Christmas! 🎄" />
+    <meta
+      property="og:description"
+      content="Click to light up the Christmas tree! 點擊點亮聖誕樹，分享節日祝福！"
+    />
+    <meta property="og:image" content="og-image.png" />
+    <meta property="og:url" content="" />
+    <meta property="og:type" content="website" />
+
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          // Add timestamp to force update the service worker file itself
+          navigator.serviceWorker
+            .register("./sw.js?v=" + new Date().getTime())
+            .then((reg) => {
+              console.log("Service Worker registered properly", reg);
+              // Force update check immediately
+              reg.update();
+            })
+            .catch((err) =>
+              console.log("Service Worker registration failed", err)
+            );
+        });
+      }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      /* * 核心配色 
+         * 修改為「綠樹紅底」配色
+         */
+      :root {
+        --bg-color: #990000; /* 聖誕紅背景 */
+
+        /* 樹的本體顏色 (關閉狀態) - 改為深綠色系 */
+        --switch-off-bg: #064e3b; /* 極深綠色 (樹葉陰影) */
+        --knob-off: #166534; /* 深綠色 (樹葉) */
+        --knob-on: #ffffff; /* 開啟時圓鈕保持白色 */
+
+        /* 樹幹顏色 - 加深 */
+        --trunk-bg: #281203; /* 更深的黑褐色 */
+        --trunk-knob: #451a03; /* 深褐色 */
+
+        /* 亮起時的顏色變數 - 增加多種綠色 */
+        --active-green-light: #4ade80; /* 嫩綠色/亮綠 */
+        --active-green-medium: #22c55e; /* 正綠色 */
+        --active-green-dark: #15803d; /* 深綠色 */
+
+        /* 點綴色 (裝飾品) */
+        --active-red: #ef4444;
+        --active-gold: #fbbf24;
+        --active-white: #f8fafc;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        font-family: "Courier New", Courier, monospace;
+        overflow: hidden; /* 防止捲軸 */
+        /* 確保內容垂直置中 */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+      }
+
+      /* 隱藏原生 checkbox 但保留功能 */
+      .switch-input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      /* * 開關本體 (容器)
+         */
+      .switch {
+        position: relative;
+        height: 28px;
+        border-radius: 999px; /* 膠囊形狀 */
+        background-color: var(--switch-off-bg);
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+        display: inline-block;
+        margin: 4px;
+        /* 初始寬度，會被 JS 覆蓋 */
+        width: 50px;
+        /* 避免手機上點擊出現藍色框框 */
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* * 開關裡的圓鈕 (Knob)
+         */
+      .knob {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background-color: var(--knob-off);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      /* 樹幹專用樣式 (Disabled Switch) */
+      .switch.trunk {
+        background-color: var(--trunk-bg) !important;
+        cursor: default;
+        animation: none !important; /* 強制移除動畫 */
+        box-shadow: none;
+      }
+      .switch.trunk .knob {
+        background-color: var(--trunk-knob) !important;
+        transform: translateX(0) !important; /* 強制保持在左側 */
+        animation: none !important;
+      }
+
+      /* * 動畫定義 - 移除 Keyframes，改用 Transition + Checked 狀態
+         */
+
+      /* 應用 Checkbox 狀態的樣式 */
+
+      /* 1. Switch 背景色變化 (當內部 checkbox 被勾選時) */
+      /* 使用 :has 選取器 (現代瀏覽器支援) */
+      .switch:has(.switch-input:checked) {
+        background-color: var(--target-color);
+      }
+
+      /* 2. Knob 移動與變色 (當前置 checkbox 被勾選時) */
+      .switch-input:checked + .knob {
+        background-color: var(--knob-on);
+      }
+
+      /* 依據不同寬度設定位移量 */
+      .switch.w-12 .switch-input:checked + .knob {
+        transform: translateX(20px);
+      }
+      .switch.w-16 .switch-input:checked + .knob {
+        transform: translateX(36px);
+      }
+      .switch.w-20 .switch-input:checked + .knob {
+        transform: translateX(52px);
+      }
+      .switch.w-24 .switch-input:checked + .knob {
+        transform: translateX(68px);
+      }
+
+      /* 移除原本的 Keyframes */
+
+      /* * Logo 樣式 
+         */
+      .logo-text {
+        color: #fff;
+        letter-spacing: 4px;
+        font-weight: 700;
+        opacity: 0.9;
+        transition: all 0.3s;
+      }
+      .logo-accent {
+        color: var(--active-gold); /* 金色 */
+      }
+
+      /* YouTube 小視窗樣式 */
+      .video-container {
+        position: fixed;
+        bottom: -900px;
+        right: 20px;
+        width: 240px;
+        height: 135px; /* 16:9 比例 */
+        z-index: 100;
+        border: 4px solid var(--active-gold);
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        background-color: #000;
+        opacity: 1;
+        transition: transform 0.3s ease;
+      }
+      .video-container:hover {
+        transform: scale(1.05);
+      }
+      .video-label {
+        position: absolute;
+        top: -25px;
+        right: 0;
+        color: var(--active-gold);
+        font-size: 12px;
+        font-weight: bold;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+      }
+
+      /* 星星樣式 */
+      .star-container {
+        margin-bottom: 4px; /* 與樹頂保持一點距離 */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        animation: starPulse 3s infinite ease-in-out;
+        z-index: 10;
+      }
+
+      .star-svg {
+        width: 60px;
+        height: 60px;
+        fill: var(--active-gold);
+        filter: drop-shadow(0 0 8px var(--active-gold));
+      }
+
+      @keyframes starPulse {
+        0%,
+        100% {
+          transform: scale(1);
+          filter: drop-shadow(0 0 8px var(--active-gold));
+        }
+        50% {
+          transform: scale(1.15);
+          filter: drop-shadow(0 0 20px #fbbf24);
+        }
+      }
+
+      /* -------------------------------------
+           手機版優化 (Mobile Optimization)
+           ------------------------------------- */
+      @media (max-width: 768px) {
+        /* 1. 縮小整棵樹 */
+        #tree-container {
+          transform: scale(0.65); /* 縮小至 65% */
+          margin-bottom: -2rem; /* 調整因為縮小產生的空白 */
+        }
+
+        /* 手機版星星稍微調整 */
+        .star-svg {
+          width: 50px;
+          height: 50px;
+        }
+
+        /* 2. 縮小影片視窗，避免擋住太多 */
+        .video-container {
+          width: 160px;
+          height: 90px;
+          bottom: -900px;
+          right: 15px;
+          opacity: 1;
+          border-width: 2px;
+        }
+        .video-label {
+          font-size: 10px;
+          top: -18px;
+        }
+
+        /* 3. 調整文字大小 */
+        .logo-text {
+          font-size: 1.1rem;
+          margin-top: 0px;
+        }
+      }
+
+      /* 針對更小的螢幕 (例如 iPhone SE) */
+      @media (max-width: 380px) {
+        #tree-container {
+          transform: scale(0.55); /* 縮得更小 */
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- YouTube 播放器容器 (右下角) -->
+    <div class="video-container">
+      <!-- 標籤說明 -->
+      <div class="video-label">BGM: Christmas Vibes 🎵</div>
+      <div id="youtube-player"></div>
+    </div>
+
+    <!-- 主要容器 -->
+    <div id="tree-container" class="flex flex-col items-center gap-2 mb-12">
+      <!-- 星星 (Star) -->
+      <div class="star-container">
+        <svg
+          class="star-svg"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+          />
+        </svg>
+      </div>
+      <!-- Javascript 會在這裡生成開關 -->
+    </div>
+
+    <!-- 底部文字 -->
+    <div class="logo-text text-xl text-center">
+      <p><span class="logo-accent">Merry</span> Christmas,</p>
+      <p>my <span class="bold">dear friend!</span></p>
+    </div>
+
+    <script>
+      const container = document.getElementById("tree-container");
+
+      // 定義每一層的開關數量與配置
+      const rowsConfig = [
+        // 樹葉部分
+        { count: 1, widths: ["w-12"] },
+        { count: 2, widths: ["w-12", "w-12"] },
+        { count: 3, widths: ["w-16", "w-12", "w-16"] },
+        { count: 4, widths: ["w-12", "w-16", "w-16", "w-12"] },
+        { count: 5, widths: ["w-12", "w-12", "w-16", "w-12", "w-12"] },
+        { count: 6, widths: ["w-16", "w-12", "w-12", "w-12", "w-12", "w-16"] },
+        {
+          count: 7,
+          widths: ["w-12", "w-16", "w-12", "w-16", "w-12", "w-16", "w-12"],
+        },
+        {
+          count: 8,
+          widths: [
+            "w-16",
+            "w-12",
+            "w-16",
+            "w-12",
+            "w-16",
+            "w-12",
+            "w-16",
+            "w-12",
+          ],
+        },
+
+        // 樹幹部分 (使用 type: 'trunk' 標記)
+        // 修改為單一合併的寬樹幹 (w-24)
+        { count: 1, widths: ["w-24"], type: "trunk" },
+        { count: 1, widths: ["w-24"], type: "trunk" },
+      ];
+
+      // 聖誕配色
+      const colors = [
+        "var(--active-green-light)",
+        "var(--active-green-medium)",
+        "var(--active-green-dark)",
+        "var(--active-green-medium)",
+        "var(--active-green-light)",
+        "var(--active-gold)",
+        "var(--active-white)",
+        "var(--active-red)",
+      ];
+
+      rowsConfig.forEach((row, rowIndex) => {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "flex justify-center items-center";
+
+        for (let i = 0; i < row.count; i++) {
+          // 改用 Label 以支援 checkbox
+          const switchEl = document.createElement("label");
+          const widthClass =
+            row.widths[i] || (Math.random() > 0.5 ? "w-12" : "w-16");
+
+          // 判斷是否為樹幹
+          const isTrunk = row.type === "trunk";
+
+          if (isTrunk) {
+            // 樹幹：不加動畫 class，加入 trunk class
+            switchEl.className = `switch ${widthClass} trunk`;
+          } else {
+            // 樹葉：加入隨機顏色
+            const randomColor =
+              colors[Math.floor(Math.random() * colors.length)];
+            // 移除 CSS 動畫類別
+            switchEl.className = `switch ${widthClass}`;
+            switchEl.style.setProperty("--target-color", randomColor);
+
+            // 隨機初始狀態：有機會一開始就是亮的
+            if (Math.random() > 0.5) {
+              // 會在稍後被 Loop 覆蓋，但給個初值
+            }
+          }
+
+          // 新增隱藏的 Checkbox
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "switch-input";
+          switchEl.appendChild(checkbox);
+
+          // Knob 改為 span
+          const knob = document.createElement("span");
+
+          if (isTrunk) {
+            // 樹幹按鈕：無動畫
+            knob.className = "knob";
+            // 樹幹永遠不勾選
+          } else {
+            // 樹葉按鈕
+            knob.className = "knob"; // 移除 knob-anim
+
+            // 啟動隨機閃爍邏輯 (Real Checkbox Logic)
+            startBlinking(checkbox);
+          }
+
+          switchEl.appendChild(knob);
+          rowDiv.appendChild(switchEl);
+        }
+        container.appendChild(rowDiv);
+      });
+
+      // 讓每個燈泡有獨立的閃爍頻率與時機
+      function startBlinking(checkbox) {
+        // 隨機決定多久切換一次 (例如 2秒 ~ 6秒 之間)
+        // 為了讓視覺比較像原本的 Animation Loop，我們可以設定一個週期
+        // 原本動畫是 4s，我們用隨機區間來模擬不規則閃爍
+
+        const toggle = () => {
+          checkbox.checked = !checkbox.checked;
+
+          // 下一次切換的時間 (隨機) - 讓它有點隨機感，像呼吸燈或亂數閃爍
+          // 亮的短一點，暗的長一點？或者平均？
+          // 模擬原本動畫：亮的時間約佔 40% (20%~65%)
+
+          let nextDelay;
+          if (checkbox.checked) {
+            // 如果現在是亮的，亮多久後熄滅？ (原本動畫約維持 1.5s ~ 2s)
+            nextDelay = 1000 + Math.random() * 1500;
+          } else {
+            // 如果現在是暗的，暗多久後亮起？
+            nextDelay = 1000 + Math.random() * 2000;
+          }
+
+          setTimeout(toggle, nextDelay);
+        };
+
+        // 初始隨機延遲啟動
+        const initialDelay = Math.random() * 3000;
+        setTimeout(() => {
+          toggle();
+        }, initialDelay);
+      }
+
+      // --- YouTube Player API 設定 ---
+      var tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      var firstScriptTag = document.getElementsByTagName("script")[0];
+      firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+      var player;
+
+      // 播放清單 - 已更新
+      const VIDEO_IDS = [
+        "hdiZGSg5RMU",
+        "6oD1uYkbc9Y",
+        "jgPByUmJ_n0",
+        "uEoGR24CirQ",
+        "zsFNoriSxHU",
+        "7zuiHgFjIH0",
+      ];
+
+      let currentVideoIndex = 0;
+
+      window.onYouTubeIframeAPIReady = function () {
+        loadPlayer(VIDEO_IDS[currentVideoIndex]);
+      };
+
+      function loadPlayer(videoId) {
+        player = new YT.Player("youtube-player", {
+          height: "100%",
+          width: "100%",
+          videoId: videoId,
+          playerVars: {
+            autoplay: 1,
+            controls: 1,
+            loop: 1,
+            playlist: videoId,
+            playsinline: 1,
+            origin: window.location.origin,
+            modestbranding: 1,
+          },
+          events: {
+            onReady: onPlayerReady,
+            onError: onPlayerError,
+          },
+        });
+      }
+
+      function onPlayerReady(event) {
+        event.target.unMute();
+        event.target.playVideo();
+      }
+
+      function onPlayerError(event) {
+        console.log("Video Error, trying next one...");
+        currentVideoIndex++;
+        if (currentVideoIndex < VIDEO_IDS.length) {
+          player.destroy();
+          loadPlayer(VIDEO_IDS[currentVideoIndex]);
+        }
+      }
+
+      document.body.addEventListener("click", (e) => {
+        // 點擊頁面時，可以隨機重置一次所有燈泡狀態 (Optional Interaction)
+        /*
+        const inputs = document.querySelectorAll(".switch-input");
+        inputs.forEach(input => {
+             // 隨機切換
+             if(Math.random() > 0.5) input.checked = !input.checked;
+        });
+        */
+
+        // 確保播放
+        if (player && player.getPlayerState && player.getPlayerState() !== 1) {
+          player.unMute();
+          player.playVideo();
+        }
+      });
+    </script>
+  </body>
+</html>
