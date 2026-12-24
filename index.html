@@ -24,7 +24,7 @@ body{margin:0;background:#8f1a12;color:#fff;font:700 16px/1.45 "Courier New",Cou
 /* 音樂開關：跟樹上的是同一種 */
 #music{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border:0;background:none;color:#ffd9c9;font:inherit;font-size:13px;letter-spacing:.12em;cursor:pointer}
 #music i{position:relative;width:48px;height:28px;border-radius:14px;background:#1f4d3b;transition:background .3s}
-#music i::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:#37693f;box-shadow:0 2px 4px #0003;transition:.3s cubic-bezier(.4,0,.2,1)}
+#music i::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:#a9cdb2;box-shadow:0 2px 4px #0003;transition:.3s cubic-bezier(.4,0,.2,1)}
 #music[aria-checked=true] i{background:#f5bd45}
 #music[aria-checked=true] i::after{transform:translateX(20px);background:#fff}
 #music:focus-visible{outline:2px solid #fff;border-radius:10px}
@@ -52,7 +52,7 @@ const LAYOUT={
   tablet:{cam:{dist:32,elev:.13,azim:0,fov:24,targetY:2.200,shiftX:0,shiftY:0},orbit:{r:4.300,y:2.500,amp:1.100,scale:1,period:15},text:{x:50,y:83,title:3.200,titleColor:'#ffffff',hiColor:'#f5bd45',opacity:1},obj:{tree:[0,0,0,1,0]}},
   mobile:{cam:{dist:44,elev:.13,azim:0,fov:24,targetY:2.200,shiftX:0,shiftY:-.02},orbit:{r:3.700,y:2.700,amp:1.200,scale:1,period:15},text:{x:50,y:76,title:4.800,titleColor:'#ffffff',hiColor:'#f5bd45',opacity:1},obj:{tree:[0,0,0,1,0]}}
 };
-const LOOK={bg:'#8f1a12',off:'#2a6650',knobOff:'#4c8a58',green1:'#7fdc8a',green2:'#4fb862',green3:'#2f8049',gold:'#f5bd45',red:'#ea5a50',sky:1.900,sun:2.200,onRate:.62,spin:36,flash:1,flashTime:.75,stay:9,volume:.7};
+const LOOK={bg:'#8f1a12',off:'#1f5a45',knobOff:'#a9cdb2',green1:'#7fdc8a',green2:'#4fb862',green3:'#2f8049',gold:'#f5bd45',red:'#ea5a50',sky:1.900,sun:2.200,onRate:.62,spin:36,flash:1,flashTime:.75,stay:9,volume:.7};
 const $=id=>document.getElementById(id),stage=$('stage'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ============================================================
@@ -189,15 +189,26 @@ const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,10,24),objs={},H=Math.PI/2;
 
 /* ---------- 開關樹 ---------- */
 const tree=objs.tree=new Group(),SW=[],TREE_ROWS=8,GAP=.6;scene.add(tree);
-const knobG=ball(.148,28,20).scale(1,1,.62),HUES=['green1','green2','green2','green3','green3','green1','gold','red'];
+// 開關造型：扁平的跑道形底座，正面浮著一顆薄圓鈕（底座正面在 z=.07）
+const pill=(len,h=.225)=>{const s=new THREE.Shape(),x=len/2-h;s.absarc(x,0,h-.025,-H,H,false);s.absarc(-x,0,h-.025,H,H*3,false);return new THREE.ExtrudeGeometry(s,{depth:.09,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:4,curveSegments:20}).translate(0,0,-.045)};
+const knobG=new THREE.LatheGeometry([[.001,.075],[.135,.075],[.155,.068],[.165,.05],[.165,0]].reverse().map(q=>new THREE.Vector2(...q)),36).rotateX(H),HUES=['green1','green2','green2','green3','green3','green1','gold','red'];
 function addSwitch(r,a,y,len,row){
   const g=new Group(),m=new THREE.MeshStandardMaterial({color:LOOK.off,roughness:.55}),k=new THREE.MeshStandardMaterial({color:LOOK.knobOff,roughness:.4});
-  const track=new Mesh(cap(.2,len-.4).rotateZ(H).scale(1,1,.62),m),knob=new Mesh(knobG,k);track.castShadow=track.receiveShadow=knob.castShadow=true;knob.position.z=.1;g.add(track,knob);
-  g.position.set(Math.cos(a)*r,y,Math.sin(a)*r);g.rotation.y=H-a;tree.add(g);const s={g,m,k,knob,flash:-9,a,row,run:len/2-.2,on:false,v:0,until:0,hue:HUES[Math.random()*HUES.length|0]};track.userData.s=knob.userData.s=s;SW.push(s)}
+  const track=new Mesh(pill(len),m),knob=new Mesh(knobG,k);track.castShadow=track.receiveShadow=knob.castShadow=true;knob.position.z=.07;g.add(track,knob);
+  g.position.set(Math.cos(a)*r,y,Math.sin(a)*r);g.rotation.y=H-a;tree.add(g);const s={g,m,k,knob,flash:-9,a,row,run:len/2-.225,on:false,v:0,until:0,hue:HUES[Math.random()*HUES.length|0]};track.userData.s=knob.userData.s=s;SW.push(s)}
 for(let i=0;i<TREE_ROWS;i++){const y=1.150+(TREE_ROWS-1-i)*GAP;if(!i){addSwitch(0,H,y,.74,0);continue}
   const r=.1+i*.36,n=Math.max(3,Math.round(TAU*r/1.020)),len=Math.min(1.060,2*r*Math.tan(Math.PI/n)-.1);for(let j=0;j<n;j++)addSwitch(r,H+(j+(i%2)*.5)/n*TAU,y,len,i)}
-// 樹幹是兩個壞掉的開關，怎麼按都不會亮
-const trunk=[];for(let i=0;i<2;i++){const g=new Group();g.add(new Kit().add(cap(.2,1.050).rotateZ(H),'#2c160b',[0,0,0],[0,0,0],[1,1,1.300]).add(knobG,'#5a2a14',[-.52,0,.19]).mesh(matte));g.position.y=.55-i*GAP+.02;tree.add(g);g.traverse(o=>o.userData.trunk=g);g.userData.t=-9;trunk.push(g)}
+// 樹幹：一段有木紋的原木，站在圓木底座上，戳它會抖一下
+const trunk=[];{const g=new Group(),wood=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=THREE.RepeatWrapping;return t};
+  // 直向木紋（左右可無縫相接）
+  const grain=wood(512,256,(x,w,h)=>{x.fillStyle='#a86f42';x.fillRect(0,0,w,h);for(let i=0;i<46;i++){const u=(i+Math.random()*.7)/46*w,a=2+Math.random()*5,f=Math.random()*6;x.strokeStyle=['#7f4e2b','#8f5a33','#c08a59'][i%3];x.globalAlpha=.35+Math.random()*.45;x.lineWidth=1+Math.random()*3.5;for(const o of [-w,0,w]){x.beginPath();for(let y=0;y<=h;y+=8)x.lineTo(u+o+Math.sin(y*.018+f)*a,y);x.stroke()}}
+    x.globalAlpha=1;for(const [u,y] of [[120,150],[370,90]])for(let r=4;r>0;r--){x.fillStyle=r%2?'#6f4224':'#94603a';x.beginPath();x.ellipse(u,y,r*4,r*7,0,0,7);x.fill()}});
+  // 年輪
+  const rings=wood(256,256,(x,w)=>{x.fillStyle='#d2a06c';x.fillRect(0,0,w,w);x.strokeStyle='#a87443';for(let r=8;r<126;r+=9+Math.random()*5){x.lineWidth=1.5+Math.random()*2;x.beginPath();for(let a=0;a<=6.4;a+=.1)x.lineTo(128+Math.cos(a)*(r+Math.sin(a*3)*2),128+Math.sin(a)*(r+Math.cos(a*2)*2));x.stroke()}});
+  const M=(map)=>new THREE.MeshStandardMaterial({map,roughness:.85}),bark=M(grain),cut=M(rings);
+  const add=(a,b,h,y)=>{const m=new Mesh(new THREE.CylinderGeometry(a,b,h,48),[bark,cut,cut]);m.position.y=y;m.castShadow=m.receiveShadow=true;g.add(m)};
+  add(.3,.38,1.500,.55);add(.86,.9,.14,-.25);
+  tree.add(g);g.traverse(o=>o.userData.trunk=g);g.userData.t=-9;trunk.push(g)}
 const star=new Group();{const s=new THREE.Shape(),q=[];for(let i=0;i<10;i++){const r=i%2?.2:.42,a=i/10*TAU+H;q.push([Math.cos(a)*r,Math.sin(a)*r])}const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
   s.moveTo(...mid(q[9],q[0]));q.forEach((p,i)=>{const a=mid(q[(i+9)%10],p),b=mid(p,q[(i+1)%10]),t=i%2?1:.35;s.lineTo(lerp(p[0],a[0],t),lerp(p[1],a[1],t));s.quadraticCurveTo(...p,lerp(p[0],b[0],t),lerp(p[1],b[1],t))});
   const m=new Mesh(new THREE.ExtrudeGeometry(s,{depth:.1,bevelEnabled:true,bevelSize:.04,bevelThickness:.05,bevelSegments:5}).translate(0,0,-.05),new THREE.MeshStandardMaterial({color:'#f5bd45',roughness:.5,emissive:'#f0a020',emissiveIntensity:.35}));m.castShadow=true;star.add(m);star.position.y=6.050;tree.add(star)}
@@ -267,9 +278,9 @@ renderer.domElement.addEventListener('pointerup',e=>{if(dev||!dn||Math.hypot(e.c
 let hv=0;renderer.domElement.addEventListener('pointermove',e=>{if(dev||e.buttons||e.pointerType!=='mouse'||performance.now()-hv<90)return;hv=performance.now();const o=hit(e);renderer.domElement.style.cursor=o&&(o.userData.s||o.userData.trunk||inSleigh(o))?'pointer':'grab'});
 
 let last=performance.now();
-function step(dt){const t=U.time.value+=dt;// 樹像音樂盒一樣慢慢轉；星星、最頂的開關與樹幹抵銷自轉，保持面向前方
+function step(dt){const t=U.time.value+=dt;// 樹像音樂盒一樣慢慢轉；星星與最頂的開關抵銷自轉，保持面向前方
   if(!calm&&!held)spin=(spin+dt*TAU/LOOK.spin)%TAU;tree.rotation.y=L.obj.tree[4]+(held?0:spin);const back=L.obj.tree[4]-tree.rotation.y;
-  star.rotation.y=back+(calm?0:Math.sin(t*.7)*.6);trunk.forEach(g=>g.rotation.y=back);SW[0].g.rotation.y=back;flight(dt,t);switches(dt,t);controls.update(dt)}
+  star.rotation.y=back+(calm?0:Math.sin(t*.7)*.6);SW[0].g.rotation.y=back;flight(dt,t);switches(dt,t);controls.update(dt)}
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
 
 renderer.setAnimationLoop(frame);stage.classList.add('ready');
