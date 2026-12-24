@@ -40,7 +40,7 @@ body{margin:0;background:#8f1a12;color:#fff;font:700 16px/1.45 "Courier New",Cou
 <body>
 <div id="stage">
   <h1 id="card">Merry Christmas <b>again</b>,<br>my dear friend!</h1>
-  <button id="music" role="switch" aria-checked="false" aria-label="背景音樂"><span>BGM</span><i></i></button>
+  <button id="music" role="switch" aria-checked="true" aria-label="背景音樂"><span>BGM</span><i></i></button>
   <div id="err" role="alert"></div>
   <textarea id="out" aria-label="匯出的版面數值" readonly></textarea>
 </div>
@@ -253,12 +253,16 @@ SW.forEach(s=>{if(Math.random()<.4){flip(s,true,0);s.v=1;s.flash=-9}});
 /* ---------- 音樂與點擊 ---------- */
 let dev=null,dn=null;
 const bgm=on=>{$('music').setAttribute('aria-checked',on);try{if(!music.ctx){if(on)music.start()}else music.toggle(on)}catch(e){console.warn(e)}};
-$('music').onclick=()=>bgm($('music').getAttribute('aria-checked')!=='true');
+// 音樂預設開啟：能自動播放就直接播；被瀏覽器擋住時，第一次碰畫面或按鍵就出聲
+let heard=false;const wake=e=>{if(!heard&&!$('music').contains(e.target))music.ctx?.resume()},GEST=['pointerup','touchend','click','keydown'];
+$('music').onclick=()=>{if(!heard&&music.ctx){bgm(true);return}bgm($('music').getAttribute('aria-checked')!=='true')};
+GEST.forEach(n=>addEventListener(n,wake,true));bgm(true);
+if(music.ctx){const ok=()=>{if(music.ctx.state==='running'&&!heard){heard=true;GEST.forEach(n=>removeEventListener(n,wake,true))}};music.ctx.addEventListener('statechange',ok);ok();music.ctx.resume().catch(()=>{})}
 const ray=new THREE.Raycaster(),hit=e=>{const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);return ray.intersectObjects([tree,fly])[0]?.object};
 const inSleigh=o=>{while(o){if(o===sleigh)return true;o=o.parent}return false};
 const tick=(n,v=.12)=>{if(music.ctx?.state==='running')music.osc(music.ctx.currentTime,hz(n),'sine',v,.004,.6)},PENTA=[96,93,91,88,86,84,81,79];
 renderer.domElement.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
-renderer.domElement.addEventListener('pointerup',e=>{if(dev||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;if(!music.ctx)bgm(true);const o=hit(e);if(!o)return;
+renderer.domElement.addEventListener('pointerup',e=>{if(dev||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const o=hit(e);if(!o)return;
   if(o.userData.s){flip(o.userData.s,!o.userData.s.on,U.time.value);tick(PENTA[o.userData.s.row])}else if(o.userData.trunk){o.userData.trunk.userData.t=U.time.value;tick(43,.2)}else if(inSleigh(o)){side*=-1;tick(76);tick(83)}});
 let hv=0;renderer.domElement.addEventListener('pointermove',e=>{if(dev||e.buttons||e.pointerType!=='mouse'||performance.now()-hv<90)return;hv=performance.now();const o=hit(e);renderer.domElement.style.cursor=o&&(o.userData.s||o.userData.trunk||inSleigh(o))?'pointer':'grab'});
 
